@@ -1,4 +1,8 @@
+// Original Code not modified yet.
+
 import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
@@ -7,12 +11,7 @@ void main() {
 }
 
 class Photo extends StatelessWidget {
-  const Photo({
-    super.key,
-    required this.photo,
-    required this.color,
-    required this.onTap,
-  });
+  Photo({super.key, required this.photo, required this.color, required this.onTap});
 
   final String photo;
   final Color color;
@@ -21,12 +20,16 @@ class Photo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).primaryColor.withOpacity(0.1),
+      color: Theme.of(context).primaryColor.withOpacity(0.25),
       child: InkWell(
         onTap: onTap,
-        child: Image.asset(
-          photo,
-          fit: BoxFit.cover, // ✅ Modified from contain → cover for better filling
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints size) {
+            return Image.asset(
+              photo,
+              fit: BoxFit.contain,
+            );
+          },
         ),
       ),
     );
@@ -61,130 +64,84 @@ class RadialExpansion extends StatelessWidget {
 }
 
 class RadialExpansionDemo extends StatelessWidget {
-  static const double kMinRadius = 100.0;
-  static const double kMaxRadius = 150.0;
+  static const double kMinRadius = 32.0;
+  static const double kMaxRadius = 128.0;
   static const opacityCurve = Interval(0.0, 0.75, curve: Curves.fastOutSlowIn);
 
   static Tween<Rect?> _createRectTween(Rect? begin, Rect? end) {
     return MaterialRectCenterArcTween(begin: begin, end: end);
   }
 
-  // ✅ Used planets instead of superheroes
-  final List<Map<String, String>> planets = [
-    {
-      "name": "Mercury",
-      "image": "assets/images/mercury.jpg",
-      "desc": "Mercury is the smallest planet and closest to the Sun."
-    },
-    {
-      "name": "Venus",
-      "image": "assets/images/venus.jpg",
-      "desc": "Venus is the hottest planet with thick toxic atmosphere."
-    },
-    {
-      "name": "Earth",
-      "image": "assets/images/earth.jpg",
-      "desc": "Earth is our home planet with abundant life and water."
-    },
-    {
-      "name": "Mars",
-      "image": "assets/images/mars.jpg",
-      "desc": "Mars is the red planet known for its iron-rich soil."
-    },
-    {
-      "name": "Jupiter",
-      "image": "assets/images/jupiter.jpg",
-      "desc": "Jupiter is the largest planet with a giant red spot."
-    },
-  ];
-
-  // ✅ Fullscreen page with circular Hero
-  static Widget _buildPage(
-      BuildContext context, String imageName, String title, String description) {
-    return Scaffold(
-      backgroundColor: Colors.grey[300],
-      body: Center(
-        child: GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: Hero(
-            tag: imageName,
-            createRectTween: _createRectTween,
-            // ✅ Added ClipRRect with large borderRadius for circular final shape
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(kMaxRadius), // Circle at full page
-              child: SizedBox(
-                width: kMaxRadius * 2,
-                height: kMaxRadius * 2,
-                child: Image.asset(imageName, fit: BoxFit.cover),
+  static Widget _buildPage(BuildContext context, String imageName, String description) {
+    return Container(
+      color: Theme.of(context).canvasColor,
+      child: Center(
+        child: Card(
+          elevation: 8.0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: kMaxRadius * 2.0,
+                height: kMaxRadius * 2.0,
+                child: Hero(
+                  createRectTween: _createRectTween,
+                  tag: imageName,
+                  child: RadialExpansion(
+                    maxRadius: kMaxRadius,
+                    child: Photo(
+                      photo: imageName,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                      },
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              Text(
+                description,
+                style: TextStyle(fontWeight: FontWeight.bold),
+                textScaleFactor: 3.0,
+              ),
+              const SizedBox(height: 20.0),
+            ],
           ),
-        ),
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(20),
-        color: Colors.black87,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white)),
-            const SizedBox(height: 10),
-            Text(description,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: Colors.white70)),
-          ],
         ),
       ),
     );
   }
 
-  // ✅ Grid tile with rounded square that transitions to circle during Hero
-  Widget _buildHero(
-      BuildContext context, String imageName, String title, String desc) {
-    return SizedBox(
-      width: kMinRadius * 4,
-      height: kMinRadius * 4,
+  Widget _buildHero(BuildContext context, String imageName, String description) {
+    return Container(
+      width: kMinRadius * 3.0,
+      height: kMinRadius * 3.0,
       child: Hero(
-        tag: imageName,
         createRectTween: _createRectTween,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+        tag: imageName,
+        child: RadialExpansion(
+          maxRadius: kMaxRadius,
+          child: Photo(
+            photo: imageName,
+            color: Colors.white,
             onTap: () {
               Navigator.of(context).push(
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: _buildPage(context, imageName, title, desc),
+                PageRouteBuilder<void>(
+                  pageBuilder: (BuildContext context, Animation<double> animation,
+                      Animation<double> secondaryAnimation) {
+                    return AnimatedBuilder(
+                      animation: animation,
+                      builder: (BuildContext context, Widget? child) {
+                        return Opacity(
+                          opacity: opacityCurve.transform(animation.value),
+                          child: _buildPage(context, imageName, description),
+                        );
+                      },
                     );
                   },
                 ),
               );
             },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4.0), // ✅ Start as rounded square
-              // Explanation: This small border radius on the grid tile makes it a rounded square.
-              // During Hero animation, Flutter interpolates borderRadius to the larger kMaxRadius in _buildPage,
-              // creating a smooth square → circle morph effect.
-              child: Container(
-                decoration: BoxDecoration(
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.5),
-                      blurRadius: 8,
-                      spreadRadius: 2,
-                      offset: const Offset(2, 4),
-                    ),
-                  ],
-                ),
-                child: Image.asset(imageName, fit: BoxFit.cover),
-              ),
-            ),
           ),
         ),
       ),
@@ -193,24 +150,24 @@ class RadialExpansionDemo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    timeDilation = 3.0; // ✅ Slower animation for smooth Hero transition
+    // animation speed.
+    timeDilation = 4.0;
 
     return Scaffold(
-      backgroundColor: Colors.grey[500], // ✅ Overall background color
       appBar: AppBar(
-        title: const Text('Planets Radial Hero'),
-        backgroundColor: Colors.deepPurple, // ✅ Modified AppBar color
+        title: const Text('GeeksForGeeks'),
+        backgroundColor: Colors.green,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(25),
-        child: GridView.count(
-          crossAxisCount: 5,
-          crossAxisSpacing: 15,
-          mainAxisSpacing: 20,
-          children: planets
-              .map((planet) => _buildHero(
-              context, planet["image"]!, planet["name"]!, planet["desc"]!))
-              .toList(),
+      body: Container(
+        padding: const EdgeInsets.all(33.0),
+        alignment: FractionalOffset.bottomLeft,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildHero(context, 'assets/images/aquaman.png', 'Aquaman'),
+            _buildHero(context, 'assets/images/superman.jpg', 'Superman'),
+            _buildHero(context, 'assets/images/wonderwomen.jpg', 'Wonderwomen'),
+          ],
         ),
       ),
     );
